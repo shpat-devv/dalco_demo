@@ -1,0 +1,6 @@
+@DalcoDemo_HostAddress = http://localhost:5148
+
+GET {{DalcoDemo_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
