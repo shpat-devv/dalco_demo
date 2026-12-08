@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DalcoDemo")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5821a5a56e0ee9dbdbdde58d4e8edf6967c0ddec")]
 [assembly: System.Reflection.AssemblyProductAttribute("DalcoDemo")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DalcoDemo")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
