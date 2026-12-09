@@ -1,0 +1,281 @@
+### DalcoDemo API smoke and edge-case requests
+# Start the API and point it at a disposable/test SQLite database with its schema initialized.
+# This app does not create the schema automatically. Do not run against production or valuable data.
+# Run requests in order. Change runId before a new run; these requests create and later delete the
+# two users and project below. The cleanup requests should only be used for these test identities.
+# The API's default local URL may differ; update this value to match the running profile.
+@DalcoDemo_HostAddress = http://localhost:5148
+@runId = change-me-20261209
+@primaryUsername = demo_{{runId}}
+@primaryEmail = demo_{{runId}}@example.test
+@secondaryUsername = demo2_{{runId}}
+@secondaryEmail = demo2_{{runId}}@example.test
+@testPassword = Test-Only-Password-123!
+@projectName = Field audit {{runId}}
+@updatedProjectName = Field audit updated {{runId}}
+
+### 01 - Protected endpoint without a token (expected 401)
+GET {{DalcoDemo_HostAddress}}/api/user
+Accept: application/json
+
+### 02 - Register the primary test user (expected 200)
+# The registration response includes the user model, including its password hash.
+POST {{DalcoDemo_HostAddress}}/api/user/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "{{primaryUsername}}",
+  "email": "{{primaryEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### 03 - Duplicate username (expected 409 Conflict)
+POST {{DalcoDemo_HostAddress}}/api/user/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "{{primaryUsername}}",
+  "email": "duplicate-{{primaryEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### 04 - Empty registration values (expected 400 Bad Request)
+POST {{DalcoDemo_HostAddress}}/api/user/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "",
+  "email": "",
+  "password": ""
+}
+
+### 05 - Login with username and save the token (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/user/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "usernameOrEmail": "{{primaryUsername}}",
+  "password": "{{testPassword}}"
+}
+
+> {% client.global.set("primaryToken", response.body.accessToken); %}
+
+### 06 - Login with email (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/user/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "usernameOrEmail": "{{primaryEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### 07 - Login with an incorrect password (expected 401)
+POST {{DalcoDemo_HostAddress}}/api/user/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "usernameOrEmail": "{{primaryUsername}}",
+  "password": "Wrong-Password-123!"
+}
+
+### 08 - Authenticated user endpoint (expected 200)
+GET {{DalcoDemo_HostAddress}}/api/user
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### 09 - Admin-only endpoint with a regular registered user (expected 403)
+# Registration always assigns the User role. A 200 response requires a separately seeded Admin
+# account and its token; this request intentionally checks the regular-user authorization edge.
+GET {{DalcoDemo_HostAddress}}/api/user/admin-only
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### 10 - Register the second test user for ownership checks (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/user/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "{{secondaryUsername}}",
+  "email": "{{secondaryEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### 11 - Login as the second test user and save the token (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/user/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "usernameOrEmail": "{{secondaryUsername}}",
+  "password": "{{testPassword}}"
+}
+
+> {% client.global.set("secondaryToken", response.body.accessToken); %}
+
+### 12 - Create a project as the primary user and save its ID (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/project
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "{{projectName}}",
+  "goal": "Track inspection tasks, owners, and completion dates for a field audit.",
+  "type": "Operations",
+  "aIintegration": false,
+  "supervisorVisable": true,
+  "workerVisable": true
+}
+
+> {% client.global.set("projectId", response.body.id); %}
+
+### 13 - Create a project with empty required values (expected 400)
+POST {{DalcoDemo_HostAddress}}/api/project
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "",
+  "goal": "",
+  "type": "",
+  "aIintegration": false,
+  "supervisorVisable": false,
+  "workerVisable": false
+}
+
+### 14 - Create a project with a name longer than 50 characters (expected 400)
+POST {{DalcoDemo_HostAddress}}/api/project
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "This project name is intentionally longer than the fifty-character maximum",
+  "goal": "Exercise the model length validation.",
+  "type": "Operations",
+  "aIintegration": false,
+  "supervisorVisable": true,
+  "workerVisable": true
+}
+
+### 15 - List projects owned by the primary user (expected 200; includes the created project)
+GET {{DalcoDemo_HostAddress}}/api/project
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### 16 - Get the created project as its owner (expected 200)
+GET {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### 17 - Get a project ID that does not exist (expected 404)
+GET {{DalcoDemo_HostAddress}}/api/project/2147483647
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### 18 - Another user cannot read the primary user's project (expected 401)
+GET {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{secondaryToken}}
+Accept: application/json
+
+### 19 - Another user cannot update the primary user's project (expected 401)
+PUT {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{secondaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Unauthorized change",
+  "goal": "This update should not be applied.",
+  "type": "Operations",
+  "aIintegration": false,
+  "supervisorVisable": false,
+  "workerVisable": false
+}
+
+### 20 - Update the project as its owner (expected 200)
+PUT {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "{{updatedProjectName}}",
+  "goal": "Confirm the owner can update project details.",
+  "type": "Operations",
+  "aIintegration": true,
+  "supervisorVisable": true,
+  "workerVisable": false
+}
+
+### 21 - Empty project values on update (currently expected 200; IsValid is not checked)
+# This deliberately demonstrates the update validation gap. The next request restores valid data.
+PUT {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "",
+  "goal": "",
+  "type": "",
+  "aIintegration": false,
+  "supervisorVisable": false,
+  "workerVisable": false
+}
+
+### 22 - Restore valid project values after the update edge case (expected 200)
+PUT {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "{{updatedProjectName}}",
+  "goal": "Restored valid test data before cleanup.",
+  "type": "Operations",
+  "aIintegration": true,
+  "supervisorVisable": true,
+  "workerVisable": false
+}
+
+### 23 - Another user cannot delete the primary user's project (expected 401)
+DELETE {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{secondaryToken}}
+Accept: application/json
+
+### 24 - Delete the project as its owner (expected 200)
+# Cleanup: only deletes the project created by request 12.
+DELETE {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### 25 - Confirm the deleted project is not found (expected 404)
+GET {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### 26 - Delete a project ID that does not exist (expected 404)
+DELETE {{DalcoDemo_HostAddress}}/api/project/2147483647
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### 27 - Delete the secondary test user (expected 204 No Content)
+# Cleanup: only deletes the account created by request 10.
+DELETE {{DalcoDemo_HostAddress}}/api/user
+Authorization: Bearer {{secondaryToken}}
+Accept: application/json
+
+### 28 - Delete the primary test user (expected 204 No Content)
+# Cleanup: only deletes the account created by request 02; run after deleting its project.
+DELETE {{DalcoDemo_HostAddress}}/api/user
+Authorization: Bearer {{primaryToken}}
+Accept: application/json

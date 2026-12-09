@@ -52,6 +52,9 @@ public class UserController : ControllerBase //inherit Base Controller
     [HttpPost("register")]
     public async Task<ActionResult<User>> Register(UserRegisterDto user)
     {
+        if (!user.IsValid)
+            return BadRequest("Please provide valid credentials.");
+
         var newUser = new User
         {
             Username = user.Username,

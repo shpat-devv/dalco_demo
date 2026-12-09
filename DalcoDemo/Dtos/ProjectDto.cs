@@ -10,4 +10,6 @@ public class ProjectCreateDto
     public required bool AIintegration { get; set; }
     public required bool SupervisorVisable { get; set; }
     public required bool WorkerVisable { get; set; }
+    
+    public bool IsValid => !string.IsNullOrEmpty(Name) && !string.IsNullOrEmpty(Goal) && !string.IsNullOrEmpty(Type);
 }

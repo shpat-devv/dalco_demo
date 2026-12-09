@@ -23,10 +23,11 @@ public class ProjectController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(ProjectCreateDto project)
     {
+        if (!project.IsValid)
+            return BadRequest("Please provide valid project details.");
+
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
-        {
             return Unauthorized("Invalid user ID");
-        }
         
         var newProject = new Project
         {

@@ -14,27 +14,36 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers(); // Controller based layout
 
-
-//Sqlite for dev, Postgresql for prod
-
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DalcoDemoContext")));
 
-//Add authentication later
-
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder.Services.AddAuthentication(
+        JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
             ValidateAudience = true,
             ValidAudience = builder.Configuration["Jwt:Audience"],
+
             ValidateLifetime = true,
+
+            ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)),
-            ValidateIssuerSigningKey = true
+                Encoding.UTF8.GetBytes(
+                    builder.Configuration["Jwt:Key"]!
+                )
+            ),
+
+            ValidAlgorithms = new[]
+            {
+                SecurityAlgorithms.HmacSha512
+            },
+
+            ClockSkew = TimeSpan.Zero
         };
     });
 
