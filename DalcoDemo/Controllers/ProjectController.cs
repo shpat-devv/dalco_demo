@@ -9,6 +9,7 @@ using DalcoDemo.Data;
 namespace DalcoDemo.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/project")]
 public class ProjectController : ControllerBase
 {
@@ -19,7 +20,6 @@ public class ProjectController : ControllerBase
         _context = context;
     }
 
-    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create(ProjectCreateDto project)
     {
@@ -45,7 +45,6 @@ public class ProjectController : ControllerBase
         return Ok(newProject);
     }
     
-    [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateProject(int id, ProjectCreateDto project)
     {
@@ -79,7 +78,6 @@ public class ProjectController : ControllerBase
         return Ok(oldProject);
     }
     
-    [Authorize]
     [HttpGet]
     public async Task<IActionResult> Get()
     {
@@ -92,7 +90,6 @@ public class ProjectController : ControllerBase
         return Ok(projects);
     }
     
-    [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetProject(int id)
     {
@@ -118,7 +115,6 @@ public class ProjectController : ControllerBase
     }
     
     
-    [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteProject(int id)
     {
