@@ -5,7 +5,6 @@ using System.Security.Claims;
 using DalcoDemo.Models;
 using DalcoDemo.Dtos;
 using DalcoDemo.Data;
-using Microsoft.AspNetCore.Identity;
 
 namespace DalcoDemo.Controllers;
 
@@ -32,9 +31,6 @@ public class TaskController : ControllerBase
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized("Invalid user ID");
         
-        if (User.FindFirstValue(ClaimTypes.Role) != "Admin")
-            return Unauthorized("Unauthorized");
-        
         var newTask = new ProjectTask
         {
             Name = task.Name,
@@ -44,7 +40,7 @@ public class TaskController : ControllerBase
             Progress = task.Progress,
             Completed = task.Completed,
             ProjectId = task.ProjectId,
-            UserId = userId
+            UserId = task.UserId,
         };
         
         await _context.Tasks.AddAsync(newTask);
@@ -73,9 +69,6 @@ public class TaskController : ControllerBase
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized("Invalid user ID");
 
-        if (User.FindFirstValue(ClaimTypes.Role) != "Admin")
-            return Unauthorized("Unauthorized");
-
         var task = await _context.Tasks.FindAsync(id);
 
         if (task == null)
@@ -102,9 +95,6 @@ public class TaskController : ControllerBase
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized("Invalid user ID");
 
-        if (User.FindFirstValue(ClaimTypes.Role) != "Admin")
-            return Unauthorized("Unauthorized");
-
         var existingTask = await _context.Tasks.FindAsync(id);
 
         if (existingTask == null)
@@ -117,6 +107,7 @@ public class TaskController : ControllerBase
         existingTask.Progress = task.Progress;
         existingTask.Completed = task.Completed;
         existingTask.ProjectId = task.ProjectId;
+        existingTask.UserId = task.UserId;
 
         var existingTaskUsers = _context.TaskUsers
             .Where(tu => tu.TaskId == id);
@@ -145,9 +136,6 @@ public class TaskController : ControllerBase
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized("Invalid user ID");
-
-        if (User.FindFirstValue(ClaimTypes.Role) != "Admin")
-            return Unauthorized("Unauthorized");
 
         var task = await _context.Tasks
             .FirstOrDefaultAsync(t => t.Id == id);

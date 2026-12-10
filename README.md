@@ -35,3 +35,11 @@ JWT Tokens
 AWS
 Github Actions
 Docker
+
+
+
+### issues
+
+no safeguards on unique constraint for tasks and projects
+
+tasks should only be created by the user who owns the project

@@ -16,13 +16,12 @@ public class TaskCreateDto
     [Required]
     public required int UpdateFrequency { get; set; }
     [Required]
-    public required DateTime UpdatedAt { get; set; }
-    [Required]
     public required int Progress { get; set; }
     [Required]
     public required bool Completed { get; set; }
     [Required]
     public required int ProjectId { get; set; }
+    public required int UserId { get; set; }
     public required int[] UserIds { get; set; }
     
     public bool IsValid => !string.IsNullOrEmpty(Name) && !string.IsNullOrEmpty(Goal) && UserIds.Length > 0;
