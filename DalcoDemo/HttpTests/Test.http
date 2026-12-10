@@ -8,18 +8,7 @@
 @projectName = Field audit {{runId}}
 
 
-### 01 - Register the primary test user (expected 200)
-POST {{DalcoDemo_HostAddress}}/api/user/register
-Content-Type: application/json
-Accept: application/json
-
-{
-  "username": "{{primaryUsername}}",
-  "email": "{{primaryEmail}}",
-  "password": "{{testPassword}}"
-}
-
-### 01 - Login with username and save the token (expected 200)
+### 02 - Login with username and save the token (expected 200)
 POST {{DalcoDemo_HostAddress}}/api/user/login
 Content-Type: application/json
 Accept: application/json
@@ -31,48 +20,8 @@ Accept: application/json
 
 > {% client.global.set("primaryToken", response.body.accessToken); %}
 
-
-### 3 - Create a project as the primary user and save its ID (expected 200)
-POST {{DalcoDemo_HostAddress}}/api/project
-Authorization: Bearer {{primaryToken}}
-Content-Type: application/json
-Accept: application/json
-
-{
-  "name": "{{projectName}}",
-  "goal": "Track inspection tasks, owners, and completion dates for a field audit.",
-  "type": "Operations",
-  "aIintegration": false,
-  "supervisorVisable": true,
-  "workerVisable": true
-}
-
-> {% client.global.set("projectId", response.body.id); %}
-
-
-
-### 4 - Create a Task as the primary user and save to project (expected 200)
-POST {{DalcoDemo_HostAddress}}/api/task
-Authorization: Bearer {{primaryToken}}
-Content-Type: application/json
-Accept: application/json
-
-{
-  "name": "Alpha",
-  "goal": "Start and Setup Project development environment",
-  "updateFrequency": 1,
-  "progress": 0,
-  "completed": false,
-  "projectId": {{projectId}},
-  "userId": 0,
-  "UserIds": [1,2,3]
-}
-
-> {% client.global.set("taskId", response.body.id); %}
-
-
 ### 5 - Get all Users working on task
-GET {{DalcoDemo_HostAddress}}/api/task/{{taskId}}
+GET {{DalcoDemo_HostAddress}}/api/task/
 Authorization: Bearer {{primaryToken}}
 Content-Type: application/json
 Accept: application/json

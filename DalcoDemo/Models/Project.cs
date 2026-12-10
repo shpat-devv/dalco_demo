@@ -1,9 +1,8 @@
+
 using System.ComponentModel.DataAnnotations;
-using Microsoft.EntityFrameworkCore;
 
 namespace DalcoDemo.Models;
 
-[Index(nameof(Name), IsUnique = true)]
 public class Project
 {
     public int Id { get; set; }
