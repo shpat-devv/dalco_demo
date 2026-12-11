@@ -21,17 +21,26 @@ public class AuthService (IConfiguration configuration)
             Encoding.UTF8.GetBytes(configuration.GetValue<string>("Jwt:Key")!));
         
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512);
-        var tokenDescriptor = new JwtSecurityToken(
+        
+        var tokenDescriptorAccess = new JwtSecurityToken(
             issuer: configuration.GetValue<string>("Jwt:Issuer"),
             audience: configuration.GetValue<string>("Jwt:Audience"),
             claims: claims,
             expires: DateTime.UtcNow.AddDays(1),
             signingCredentials: creds);
         
+        var tokenDescriptorRefresh = new JwtSecurityToken(
+            issuer: configuration.GetValue<string>("Jwt:Issuer"),
+            audience: configuration.GetValue<string>("Jwt:Audience"),
+            claims: claims,
+            expires: DateTime.UtcNow.AddDays(7),
+            signingCredentials: creds);
+        
         
         var token = new Token()
         {
-            AccessToken = new JwtSecurityTokenHandler().WriteToken(tokenDescriptor)
+            AccessToken = new JwtSecurityTokenHandler().WriteToken(tokenDescriptorAccess),
+            RefreshToken = new JwtSecurityTokenHandler().WriteToken(tokenDescriptorRefresh)
         };
 
         return token;

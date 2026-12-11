@@ -24,5 +24,5 @@ public class ProjectTask
     [Required]
     public required int ProjectId { get; set; }
     [Required]
-    public required int UserId { get; set; }
+    public required int SupervisorId { get; set; }
 }

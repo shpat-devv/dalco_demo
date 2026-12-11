@@ -55,9 +55,6 @@ namespace DalcoDemo.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
-                        .IsUnique();
-
                     b.ToTable("Projects");
                 });
 
@@ -86,14 +83,14 @@ namespace DalcoDemo.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("SupervisorId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("UpdateFrequency")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

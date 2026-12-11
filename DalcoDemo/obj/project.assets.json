@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 3,
   "targets": {
     "net10.0": {
       "Azure.Core/1.50.0": {
@@ -4589,19 +4589,19 @@
     ]
   },
   "packageFolders": {
-    "/Users/shpatdev/.nuget/packages/": {}
+    "/home/craig/.nuget/packages/": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/shpatdev/RiderProjects/dalco_demo/DalcoDemo/DalcoDemo.csproj",
+      "projectUniqueName": "/home/craig/RiderProjects/DalcoDemo/DalcoDemo/DalcoDemo.csproj",
       "projectName": "DalcoDemo",
-      "projectPath": "/Users/shpatdev/RiderProjects/dalco_demo/DalcoDemo/DalcoDemo.csproj",
-      "packagesPath": "/Users/shpatdev/.nuget/packages/",
-      "outputPath": "/Users/shpatdev/RiderProjects/dalco_demo/DalcoDemo/obj/",
+      "projectPath": "/home/craig/RiderProjects/DalcoDemo/DalcoDemo/DalcoDemo.csproj",
+      "packagesPath": "/home/craig/.nuget/packages/",
+      "outputPath": "/home/craig/RiderProjects/DalcoDemo/DalcoDemo/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "/Users/shpatdev/.nuget/NuGet/NuGet.Config"
+        "/home/craig/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net10.0"
@@ -4626,7 +4626,7 @@
         "auditLevel": "low",
         "auditMode": "all"
       },
-      "SdkAnalysisLevel": "10.0.400"
+      "SdkAnalysisLevel": "10.0.100"
     },
     "frameworks": {
       "net10.0": {
@@ -4691,7 +4691,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/Users/shpatdev/.dotnet/sdk/10.0.402/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/10.0.114/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.AspNetCore": "(,10.0.32767]",
           "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

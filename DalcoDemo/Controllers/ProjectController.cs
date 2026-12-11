@@ -72,7 +72,6 @@ public class ProjectController : ControllerBase
         oldProject.SupervisorVisable = project.SupervisorVisable;
         oldProject.WorkerVisable = project.WorkerVisable;
         oldProject.UpdatedAt = DateTime.Now;
-        oldProject.UserId = userId;
         
         await _context.SaveChangesAsync();
         return Ok(oldProject);

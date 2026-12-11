@@ -1,14 +1,62 @@
 @DalcoDemo_HostAddress = http://localhost:5148
-@runId = test1234
+@runId = {{$timestamp}}
 @primaryUsername = demo_{{runId}}
 @primaryEmail = demo_{{runId}}@example.test
 @secondaryUsername = demo2_{{runId}}
 @secondaryEmail = demo2_{{runId}}@example.test
 @testPassword = Test-Only-Password-123!
-@projectName = Field audit {{runId}}
 
+### Primary User (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/user/register
+Content-Type: application/json
+Accept: application/json
 
-### 02 - Login with username and save the token (expected 200)
+{
+  "username": "{{primaryUsername}}",
+  "email": "{{primaryEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### Supervisor User (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/user/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "sup_{{runId}}",
+  "email": "sup_{{runId}}@example.test",
+  "password": "{{testPassword}}"
+}
+
+> {% client.global.set("supervisorId", response.body.id); %}
+
+### Worker User (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/user/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "worker1_{{runId}}",
+  "email": "worker1_{{runId}}@example.test",
+  "password": "{{testPassword}}"
+}
+
+> {% client.global.set("worker1Id", response.body.id); %}
+
+### Worker User 2 (expected 200)
+POST {{DalcoDemo_HostAddress}}/api/user/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "worker2_{{runId}}",
+  "email": "worker2_{{runId}}@example.test",
+  "password": "{{testPassword}}"
+}
+
+> {% client.global.set("worker2Id", response.body.id); %}
+
+### Login as primary and save the token (expected 200)
 POST {{DalcoDemo_HostAddress}}/api/user/login
 Content-Type: application/json
 Accept: application/json
@@ -20,8 +68,144 @@ Accept: application/json
 
 > {% client.global.set("primaryToken", response.body.accessToken); %}
 
-### 5 - Get all Users working on task
-GET {{DalcoDemo_HostAddress}}/api/task/
+
+### Create project as primary
+POST {{DalcoDemo_HostAddress}}/api/project
 Authorization: Bearer {{primaryToken}}
 Content-Type: application/json
 Accept: application/json
+
+{
+  "name": "Tracker_{{runId}}",
+  "goal": "Track inspection tasks, owners, and completion dates for a field audit.",
+  "type": "Operations",
+  "aIintegration": false,
+  "supervisorVisable": true,
+  "workerVisable": true
+}
+
+> {% client.global.set("projectId", response.body.id); %}
+
+
+### Create Task for Project
+POST {{DalcoDemo_HostAddress}}/api/task
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Begin",
+  "goal": "Start the project",
+  "updateFrequency": 7,
+  "progress": 0,
+  "completed": false,
+  "projectId": {{projectId}},
+  "supervisorId": {{supervisorId}},
+  "workerIds": [{{worker1Id}},{{worker2Id}}]
+}
+
+> {% client.global.set("task1Id", response.body.id); %}
+
+### Create Task for Project
+POST {{DalcoDemo_HostAddress}}/api/task
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Setup",
+  "goal": "Setup the project",
+  "updateFrequency": 2,
+  "progress": 10,
+  "completed": false,
+  "projectId": {{projectId}},
+  "supervisorId": {{supervisorId}},
+  "workerIds": [{{worker2Id}}]
+}
+
+> {% client.global.set("task2Id", response.body.id); %}
+
+### Create Task for Project
+POST {{DalcoDemo_HostAddress}}/api/task
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Showcase",
+  "goal": "Present the project",
+  "updateFrequency": 7,
+  "progress": 0,
+  "completed": false,
+  "projectId": {{projectId}},
+  "supervisorId": {{worker1Id}},
+  "workerIds": [{{supervisorId}},{{worker2Id}}]
+}
+
+> {% client.global.set("task3Id", response.body.id); %}
+
+### Get all tasks for the owned projects
+GET {{DalcoDemo_HostAddress}}/api/task
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+### Get one task and its assigned workers
+GET {{DalcoDemo_HostAddress}}/api/task/{{task1Id}}
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### Update a task and retain/change its worker assignments
+PUT {{DalcoDemo_HostAddress}}/api/task/{{task1Id}}
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Begin",
+  "goal": "Start the project and track progress",
+  "updateFrequency": 3,
+  "progress": 25,
+  "completed": false,
+  "projectId": {{projectId}},
+  "supervisorId": {{worker1Id}},
+  "workerIds": [{{worker2Id}},{{supervisorId}}]
+}
+
+### Verify the updated task assignments
+GET {{DalcoDemo_HostAddress}}/api/task/{{task1Id}}
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### Reject a task with a nonexistent worker (expected 400)
+POST {{DalcoDemo_HostAddress}}/api/task
+Authorization: Bearer {{primaryToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Invalid assignment",
+  "goal": "This task must not be created",
+  "updateFrequency": 1,
+  "progress": 0,
+  "completed": false,
+  "projectId": {{projectId}},
+  "supervisorId": {{supervisorId}},
+  "workerIds": [2147483647]
+}
+
+### Delete tasks before deleting their project
+DELETE {{DalcoDemo_HostAddress}}/api/task/{{task1Id}}
+Authorization: Bearer {{primaryToken}}
+
+### Delete second task
+DELETE {{DalcoDemo_HostAddress}}/api/task/{{task2Id}}
+Authorization: Bearer {{primaryToken}}
+
+### Delete third task
+DELETE {{DalcoDemo_HostAddress}}/api/task/{{task3Id}}
+Authorization: Bearer {{primaryToken}}
+
+### Delete project after its tasks have been removed
+DELETE {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
+Authorization: Bearer {{primaryToken}}
