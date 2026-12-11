@@ -1,12 +1,15 @@
+
 @DalcoDemo_HostAddress = http://localhost:5148
 @runId = {{$timestamp}}
 @primaryUsername = demo_{{runId}}
 @primaryEmail = demo_{{runId}}@example.test
-@secondaryUsername = demo2_{{runId}}
-@secondaryEmail = demo2_{{runId}}@example.test
 @testPassword = Test-Only-Password-123!
 
-### Primary User (expected 200)
+### ==========================================
+### 1. REGISTER USERS
+### ==========================================
+
+### Register project owner
 POST {{DalcoDemo_HostAddress}}/api/user/register
 Content-Type: application/json
 Accept: application/json
@@ -17,7 +20,9 @@ Accept: application/json
   "password": "{{testPassword}}"
 }
 
-### Supervisor User (expected 200)
+> {% client.global.set("primaryId", response.body.id); %}
+
+### Register supervisor
 POST {{DalcoDemo_HostAddress}}/api/user/register
 Content-Type: application/json
 Accept: application/json
@@ -30,7 +35,7 @@ Accept: application/json
 
 > {% client.global.set("supervisorId", response.body.id); %}
 
-### Worker User (expected 200)
+### Register worker 1
 POST {{DalcoDemo_HostAddress}}/api/user/register
 Content-Type: application/json
 Accept: application/json
@@ -43,7 +48,7 @@ Accept: application/json
 
 > {% client.global.set("worker1Id", response.body.id); %}
 
-### Worker User 2 (expected 200)
+### Register worker 2
 POST {{DalcoDemo_HostAddress}}/api/user/register
 Content-Type: application/json
 Accept: application/json
@@ -56,10 +61,14 @@ Accept: application/json
 
 > {% client.global.set("worker2Id", response.body.id); %}
 
-### Login as primary and save the token (expected 200)
+
+### ==========================================
+### 2. LOGIN ALL USERS
+### ==========================================
+
+### Login project owner
 POST {{DalcoDemo_HostAddress}}/api/user/login
 Content-Type: application/json
-Accept: application/json
 
 {
   "usernameOrEmail": "{{primaryUsername}}",
@@ -68,16 +77,53 @@ Accept: application/json
 
 > {% client.global.set("primaryToken", response.body.accessToken); %}
 
+### Login supervisor
+POST {{DalcoDemo_HostAddress}}/api/user/login
+Content-Type: application/json
 
-### Create project as primary
+{
+  "usernameOrEmail": "sup_{{runId}}",
+  "password": "{{testPassword}}"
+}
+
+> {% client.global.set("supervisorToken", response.body.accessToken); %}
+
+### Login worker 1
+POST {{DalcoDemo_HostAddress}}/api/user/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "worker1_{{runId}}",
+  "password": "{{testPassword}}"
+}
+
+> {% client.global.set("worker1Token", response.body.accessToken); %}
+
+### Login worker 2
+POST {{DalcoDemo_HostAddress}}/api/user/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "worker2_{{runId}}",
+  "password": "{{testPassword}}"
+}
+
+> {% client.global.set("worker2Token", response.body.accessToken); %}
+
+
+### ==========================================
+### 3. PROJECT OWNER CREATES A PROJECT
+### ==========================================
+
+### Create project
 POST {{DalcoDemo_HostAddress}}/api/project
 Authorization: Bearer {{primaryToken}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "name": "Tracker_{{runId}}",
-  "goal": "Track inspection tasks, owners, and completion dates for a field audit.",
+  "name": "Field Audit_{{runId}}",
+  "goal": "Complete a field audit by inspecting facilities, documenting problems and presenting the results.",
   "type": "Operations",
   "aIintegration": false,
   "supervisorVisable": true,
@@ -87,125 +133,353 @@ Accept: application/json
 > {% client.global.set("projectId", response.body.id); %}
 
 
-### Create Task for Project
+### ==========================================
+### 4. PROJECT OWNER CREATES AND ASSIGNS TASKS
+### ==========================================
+
+### Task 1: Initial inspection
+### Supervisor: supervisor
+### Workers: worker 1 and worker 2
 POST {{DalcoDemo_HostAddress}}/api/task
 Authorization: Bearer {{primaryToken}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "name": "Begin",
-  "goal": "Start the project",
+  "name": "Initial Inspection",
+  "goal": "Inspect the facilities and document their current condition.",
   "updateFrequency": 7,
   "progress": 0,
   "completed": false,
   "projectId": {{projectId}},
   "supervisorId": {{supervisorId}},
-  "workerIds": [{{worker1Id}},{{worker2Id}}]
+  "workerIds": [{{worker1Id}}, {{worker2Id}}]
 }
 
 > {% client.global.set("task1Id", response.body.id); %}
 
-### Create Task for Project
+
+### Task 2: Equipment Setup
+### Supervisor: worker 1
+### Worker: worker 2
 POST {{DalcoDemo_HostAddress}}/api/task
 Authorization: Bearer {{primaryToken}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "name": "Setup",
-  "goal": "Setup the project",
-  "updateFrequency": 2,
-  "progress": 10,
+  "name": "Equipment Setup",
+  "goal": "Install and configure the necessary equipment.",
+  "updateFrequency": 3,
+  "progress": 0,
   "completed": false,
   "projectId": {{projectId}},
-  "supervisorId": {{supervisorId}},
+  "supervisorId": {{worker1Id}},
   "workerIds": [{{worker2Id}}]
 }
 
 > {% client.global.set("task2Id", response.body.id); %}
 
-### Create Task for Project
+
+### Task 3: Final Presentation
+### Supervisor: worker 2
+### Worker: supervisor
+### Tests whether a supervisor can also be a worker.
 POST {{DalcoDemo_HostAddress}}/api/task
 Authorization: Bearer {{primaryToken}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "name": "Showcase",
-  "goal": "Present the project",
+  "name": "Final Presentation",
+  "goal": "Prepare and present the final audit results.",
   "updateFrequency": 7,
   "progress": 0,
   "completed": false,
   "projectId": {{projectId}},
-  "supervisorId": {{worker1Id}},
-  "workerIds": [{{supervisorId}},{{worker2Id}}]
+  "supervisorId": {{worker2Id}},
+  "workerIds": [{{supervisorId}}]
 }
 
 > {% client.global.set("task3Id", response.body.id); %}
 
-### Get all tasks for the owned projects
+
+### ==========================================
+### 5. VERIFY TASK ASSIGNMENTS
+### ==========================================
+
+### Owner retrieves all project tasks
 GET {{DalcoDemo_HostAddress}}/api/task
 Authorization: Bearer {{primaryToken}}
-Content-Type: application/json
 Accept: application/json
 
-### Get one task and its assigned workers
+### Owner retrieves task 1 and its assignments
 GET {{DalcoDemo_HostAddress}}/api/task/{{task1Id}}
 Authorization: Bearer {{primaryToken}}
 Accept: application/json
 
-### Update a task and retain/change its worker assignments
-PUT {{DalcoDemo_HostAddress}}/api/task/{{task1Id}}
+### Owner retrieves task 2 and its assignments
+GET {{DalcoDemo_HostAddress}}/api/task/{{task2Id}}
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+### Owner retrieves task 3 and its assignments
+GET {{DalcoDemo_HostAddress}}/api/task/{{task3Id}}
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+
+### ==========================================
+### 6. WORKERS SUBMIT REPORTS
+### ==========================================
+
+### Worker 1 reports on initial inspection
+### Expected: 200
+POST {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{worker1Token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "message": "Inspected the main building. Most facilities are in good condition.",
+  "difficulties": "Some inspection areas were inaccessible due to ongoing maintenance.",
+  "taskId": {{task1Id}}
+}
+
+> {% client.global.set("worker1ReportId", response.body.id); %}
+
+
+### Worker 2 reports on initial inspection
+### Expected: 200
+POST {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{worker2Token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "message": "Completed inspection of the external facilities. Found several damaged areas.",
+  "difficulties": "Required additional equipment to access the damaged areas.",
+  "taskId": {{task1Id}}
+}
+
+> {% client.global.set("worker2Report1Id", response.body.id); %}
+
+
+### Worker 2 reports on equipment setup
+### Expected: 200
+POST {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{worker2Token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "message": "Equipment installation is mostly complete. All primary systems are operational.",
+  "difficulties": "One component was missing from the original delivery.",
+  "taskId": {{task2Id}}
+}
+
+> {% client.global.set("worker2Report2Id", response.body.id); %}
+
+
+### Supervisor submits a report as an assigned worker
+### Expected: 200
+POST {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{supervisorToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "message": "Prepared the presentation materials and completed the initial draft.",
+  "difficulties": "Some inspection results are still outstanding.",
+  "taskId": {{task3Id}}
+}
+
+> {% client.global.set("supervisorReportId", response.body.id); %}
+
+
+### ==========================================
+### 7. TEST REPORT AUTHORIZATION
+### ==========================================
+
+### Worker 1 attempts to report on task 2
+### Worker 1 is NOT assigned to task 2.
+### Expected: 401 or 403
+POST {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{worker1Token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "message": "This report should not be accepted.",
+  "difficulties": "Not assigned to this task.",
+  "taskId": {{task2Id}}
+}
+
+
+### Supervisor attempts to report on task 1
+### Supervisor is not assigned as a worker to task 1.
+### Expected: 401 or 403
+POST {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{supervisorToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "message": "This report should not be accepted.",
+  "difficulties": "Supervisor is not a worker on this task.",
+  "taskId": {{task1Id}}
+}
+
+
+### Project owner attempts to submit a report
+### Owner is not assigned as a worker.
+### Expected: 401 or 403
+POST {{DalcoDemo_HostAddress}}/api/report
 Authorization: Bearer {{primaryToken}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "name": "Begin",
-  "goal": "Start the project and track progress",
-  "updateFrequency": 3,
-  "progress": 25,
-  "completed": false,
-  "projectId": {{projectId}},
-  "supervisorId": {{worker1Id}},
-  "workerIds": [{{worker2Id}},{{supervisorId}}]
+  "message": "This report should not be accepted.",
+  "difficulties": "Project owner is not assigned as a worker.",
+  "taskId": {{task1Id}}
 }
 
-### Verify the updated task assignments
-GET {{DalcoDemo_HostAddress}}/api/task/{{task1Id}}
-Authorization: Bearer {{primaryToken}}
-Accept: application/json
 
-### Reject a task with a nonexistent worker (expected 400)
-POST {{DalcoDemo_HostAddress}}/api/task
-Authorization: Bearer {{primaryToken}}
+### Worker 1 attempts to report on a nonexistent task
+### Expected: 404
+POST {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{worker1Token}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "name": "Invalid assignment",
-  "goal": "This task must not be created",
-  "updateFrequency": 1,
-  "progress": 0,
-  "completed": false,
-  "projectId": {{projectId}},
-  "supervisorId": {{supervisorId}},
-  "workerIds": [2147483647]
+  "message": "This report should not be accepted.",
+  "difficulties": "Task does not exist.",
+  "taskId": 2147483647
 }
 
-### Delete tasks before deleting their project
+
+### ==========================================
+### 8. USERS RETRIEVE THEIR REPORTS
+### ==========================================
+
+### Worker 1 retrieves all their reports
+### Expected: Only worker 1's reports
+GET {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{worker1Token}}
+Accept: application/json
+
+
+### Worker 2 retrieves all their reports
+### Expected: Only worker 2's reports
+GET {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{worker2Token}}
+Accept: application/json
+
+
+### Supervisor retrieves their reports
+### Expected: Only supervisor's reports
+GET {{DalcoDemo_HostAddress}}/api/report
+Authorization: Bearer {{supervisorToken}}
+Accept: application/json
+
+
+### Worker 1 retrieves their individual report
+### Expected: 200
+GET {{DalcoDemo_HostAddress}}/api/report/{{worker1ReportId}}
+Authorization: Bearer {{worker1Token}}
+Accept: application/json
+
+
+### Worker 2 retrieves their individual report
+### Expected: 200
+GET {{DalcoDemo_HostAddress}}/api/report/{{worker2Report1Id}}
+Authorization: Bearer {{worker2Token}}
+Accept: application/json
+
+
+### Worker 2 retrieves their second report
+### Expected: 200
+GET {{DalcoDemo_HostAddress}}/api/report/{{worker2Report2Id}}
+Authorization: Bearer {{worker2Token}}
+Accept: application/json
+
+
+### Supervisor retrieves their individual report
+### Expected: 200
+GET {{DalcoDemo_HostAddress}}/api/report/{{supervisorReportId}}
+Authorization: Bearer {{supervisorToken}}
+Accept: application/json
+
+
+### ==========================================
+### 9. TEST REPORT OWNERSHIP
+### ==========================================
+
+### Worker 2 attempts to access worker 1's report
+### Expected: 401 or 403
+GET {{DalcoDemo_HostAddress}}/api/report/{{worker1ReportId}}
+Authorization: Bearer {{worker2Token}}
+Accept: application/json
+
+
+### Worker 1 attempts to access worker 2's report
+### Expected: 401 or 403
+GET {{DalcoDemo_HostAddress}}/api/report/{{worker2Report1Id}}
+Authorization: Bearer {{worker1Token}}
+Accept: application/json
+
+
+### Project owner attempts to access worker 1's report
+### Expected: 401 or 403
+GET {{DalcoDemo_HostAddress}}/api/report/{{worker1ReportId}}
+Authorization: Bearer {{primaryToken}}
+Accept: application/json
+
+
+### ==========================================
+### 10. DELETE REPORTS
+### ==========================================
+
+### Worker 1 deletes their report
+DELETE {{DalcoDemo_HostAddress}}/api/report/{{worker1ReportId}}
+Authorization: Bearer {{worker1Token}}
+Accept: application/json
+
+### Worker 2 deletes their first report
+DELETE {{DalcoDemo_HostAddress}}/api/report/{{worker2Report1Id}}
+Authorization: Bearer {{worker2Token}}
+Accept: application/json
+
+### Worker 2 deletes their second report
+DELETE {{DalcoDemo_HostAddress}}/api/report/{{worker2Report2Id}}
+Authorization: Bearer {{worker2Token}}
+Accept: application/json
+
+### Supervisor deletes their report
+DELETE {{DalcoDemo_HostAddress}}/api/report/{{supervisorReportId}}
+Authorization: Bearer {{supervisorToken}}
+Accept: application/json
+
+
+### ==========================================
+### 11. CLEANUP TASKS AND PROJECT
+### ==========================================
+
+### Delete task 1
 DELETE {{DalcoDemo_HostAddress}}/api/task/{{task1Id}}
 Authorization: Bearer {{primaryToken}}
 
-### Delete second task
+### Delete task 2
 DELETE {{DalcoDemo_HostAddress}}/api/task/{{task2Id}}
 Authorization: Bearer {{primaryToken}}
 
-### Delete third task
+### Delete task 3
 DELETE {{DalcoDemo_HostAddress}}/api/task/{{task3Id}}
 Authorization: Bearer {{primaryToken}}
 
-### Delete project after its tasks have been removed
+### Delete project
 DELETE {{DalcoDemo_HostAddress}}/api/project/{{projectId}}
 Authorization: Bearer {{primaryToken}}
+f

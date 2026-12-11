@@ -9,4 +9,5 @@ public class AppDbContext (DbContextOptions<AppDbContext> options) : DbContext (
     public DbSet<Project> Projects { get; set; }
     public DbSet<ProjectTask> Tasks { get; set; }
     public DbSet<TaskUser> TaskUsers { get; set; }
+    public DbSet<Report> Reports { get; set; }
 }
